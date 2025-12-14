@@ -1,14 +1,20 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { userAPI } from '@/lib/api';
-import { User } from '@/types';
-import { format } from 'date-fns';
-import { Navigation } from '@/components/Navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { userAPI } from "@/lib/api";
+import { User } from "@/types";
+import { format } from "date-fns";
+import { Navigation } from "@/components/Navigation";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -16,11 +22,19 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { Users, UserCheck, UserX, Trash2, AlertCircle, CheckCircle2, Download } from 'lucide-react';
-import { toast } from 'sonner';
+} from "@/components/ui/table";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import {
+  Users,
+  UserCheck,
+  UserX,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+  Download,
+} from "lucide-react";
+import { toast } from "sonner";
 
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
@@ -31,58 +45,55 @@ export default function AdminUsersPage() {
   }>({
     open: false,
     userId: null,
-    username: '',
+    username: "",
   });
 
   const { data: users, isLoading } = useQuery<User[]>({
-    queryKey: ['users'],
-    queryFn: () => userAPI.getAll().then(res => {
-      console.log('Users data received:', res.data);
-      res.data.forEach(user => {
-        console.log(`User ${user.username}: idDocumentPath = ${user.idDocumentPath}`);
-      });
-      return res.data;
-    }),
+    queryKey: ["users"],
+    queryFn: () =>
+      userAPI.getAll().then((res) => {
+        return res.data;
+      }),
   });
 
   const { data: pendingUsers } = useQuery<User[]>({
-    queryKey: ['pendingUsers'],
-    queryFn: () => userAPI.getPending().then(res => res.data),
+    queryKey: ["pendingUsers"],
+    queryFn: () => userAPI.getPending().then((res) => res.data),
   });
 
   const activateMutation = useMutation({
     mutationFn: (id: number) => userAPI.activate(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      queryClient.invalidateQueries({ queryKey: ['pendingUsers'] });
-      toast.success('User activated successfully');
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["pendingUsers"] });
+      toast.success("User activated successfully");
     },
     onError: () => {
-      toast.error('Failed to activate user');
+      toast.error("Failed to activate user");
     },
   });
 
   const deactivateMutation = useMutation({
     mutationFn: (id: number) => userAPI.deactivate(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success('User deactivated successfully');
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      toast.success("User deactivated successfully");
     },
     onError: () => {
-      toast.error('Failed to deactivate user');
+      toast.error("Failed to deactivate user");
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => userAPI.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      queryClient.invalidateQueries({ queryKey: ['pendingUsers'] });
-      setDeleteConfirm({ open: false, userId: null, username: '' });
-      toast.success('User deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["pendingUsers"] });
+      setDeleteConfirm({ open: false, userId: null, username: "" });
+      toast.success("User deleted successfully");
     },
     onError: () => {
-      toast.error('Failed to delete user');
+      toast.error("Failed to delete user");
     },
   });
 
@@ -102,8 +113,12 @@ export default function AdminUsersPage() {
       <Navigation />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold tracking-tight mb-2">User Management</h1>
-          <p className="text-muted-foreground">Manage users and their access to the library</p>
+          <h1 className="text-4xl font-bold tracking-tight mb-2">
+            User Management
+          </h1>
+          <p className="text-muted-foreground">
+            Manage users and their access to the library
+          </p>
         </div>
 
         {/* Pending Users Section */}
@@ -115,7 +130,8 @@ export default function AdminUsersPage() {
                 <CardTitle>Pending Activation</CardTitle>
               </div>
               <CardDescription>
-                {pendingUsers.length} user{pendingUsers.length !== 1 ? 's' : ''} waiting for approval
+                {pendingUsers.length} user{pendingUsers.length !== 1 ? "s" : ""}{" "}
+                waiting for approval
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -132,7 +148,9 @@ export default function AdminUsersPage() {
                   <TableBody>
                     {pendingUsers.map((user) => (
                       <TableRow key={user.id}>
-                        <TableCell className="font-medium">{user.username}</TableCell>
+                        <TableCell className="font-medium">
+                          {user.username}
+                        </TableCell>
                         <TableCell>{user.email}</TableCell>
                         <TableCell>{user.phone}</TableCell>
                         <TableCell className="text-right">
@@ -190,27 +208,33 @@ export default function AdminUsersPage() {
                     <TableHead>Username</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>ID Document</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>ID Document</TableHead>
+                    <TableHead>Created</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {users?.map((user) => (
                     <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.username}</TableCell>
+                      <TableCell className="font-medium">
+                        {user.username}
+                      </TableCell>
                       <TableCell>{user.email}</TableCell>
                       <TableCell>{user.phone}</TableCell>
                       <TableCell>
-                        <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
+                        <Badge
+                          variant={
+                            user.role === "ADMIN" ? "default" : "secondary"
+                          }
+                        >
                           {user.role}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <Badge
-                          variant={user.isActive ? 'default' : 'destructive'}
+                          variant={user.isActive ? "default" : "destructive"}
                           className="gap-1"
                         >
                           {user.isActive ? (
@@ -227,55 +251,74 @@ export default function AdminUsersPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {user.idDocumentPath && user.idDocumentPath.trim() !== '' ? (
+                        {user.idDocumentPath &&
+                        user.idDocumentPath.trim() !== "" ? (
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={async () => {
                               try {
-                                const response = await userAPI.downloadIdDocument(user.id);
+                                const response =
+                                  await userAPI.downloadIdDocument(user.id);
                                 const blob = new Blob([response.data]);
                                 const url = window.URL.createObjectURL(blob);
-                                const link = document.createElement('a');
+                                const link = document.createElement("a");
                                 link.href = url;
-                                
+
                                 // Extract filename from response headers or use default
-                                const contentDisposition = response.headers['content-disposition'] || 
-                                                          response.headers['Content-Disposition'];
+                                const contentDisposition =
+                                  response.headers["content-disposition"] ||
+                                  response.headers["Content-Disposition"];
                                 let filename = `id_document_${user.username}`;
-                                
+
                                 // Determine file extension from content type or path
-                                const contentType = response.headers['content-type'] || 
-                                                  response.headers['Content-Type'] || '';
-                                let extension = '.pdf';
-                                if (contentType.includes('jpeg') || contentType.includes('jpg')) {
-                                  extension = '.jpg';
-                                } else if (contentType.includes('png')) {
-                                  extension = '.png';
-                                } else if (contentType.includes('pdf')) {
-                                  extension = '.pdf';
+                                const contentType =
+                                  response.headers["content-type"] ||
+                                  response.headers["Content-Type"] ||
+                                  "";
+                                let extension = ".pdf";
+                                if (
+                                  contentType.includes("jpeg") ||
+                                  contentType.includes("jpg")
+                                ) {
+                                  extension = ".jpg";
+                                } else if (contentType.includes("png")) {
+                                  extension = ".png";
+                                } else if (contentType.includes("pdf")) {
+                                  extension = ".pdf";
                                 }
-                                
+
                                 if (contentDisposition) {
-                                  const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                                  const filenameMatch =
+                                    contentDisposition.match(
+                                      /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
+                                    );
                                   if (filenameMatch && filenameMatch[1]) {
-                                    filename = filenameMatch[1].replace(/['"]/g, '');
+                                    filename = filenameMatch[1].replace(
+                                      /['"]/g,
+                                      ""
+                                    );
                                   } else {
                                     filename = filename + extension;
                                   }
                                 } else {
                                   filename = filename + extension;
                                 }
-                                
-                                link.setAttribute('download', filename);
+
+                                link.setAttribute("download", filename);
                                 document.body.appendChild(link);
                                 link.click();
                                 link.remove();
                                 window.URL.revokeObjectURL(url);
-                                toast.success('ID document downloaded successfully');
+                                toast.success(
+                                  "ID document downloaded successfully"
+                                );
                               } catch (error: any) {
-                                console.error('Download error:', error);
-                                toast.error(error.response?.data?.message || 'Failed to download ID document');
+                                console.error("Download error:", error);
+                                toast.error(
+                                  error.response?.data?.message ||
+                                    "Failed to download ID document"
+                                );
                               }
                             }}
                           >
@@ -283,11 +326,13 @@ export default function AdminUsersPage() {
                             Download
                           </Button>
                         ) : (
-                          <span className="text-muted-foreground text-sm">No document</span>
+                          <span className="text-muted-foreground text-sm">
+                            No document
+                          </span>
                         )}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {format(new Date(user.createdAt), 'MMM dd, yyyy')}
+                        {format(new Date(user.createdAt), "MMM dd, yyyy")}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -340,7 +385,7 @@ export default function AdminUsersPage() {
         <ConfirmDialog
           open={deleteConfirm.open}
           onOpenChange={(open) =>
-            setDeleteConfirm({ open, userId: null, username: '' })
+            setDeleteConfirm({ open, userId: null, username: "" })
           }
           onConfirm={() => {
             if (deleteConfirm.userId) {
