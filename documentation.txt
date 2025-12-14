@@ -1,0 +1,572 @@
+Library Management System Documentation
+
+1. Introduction
+   The Library Management System is a modern, full-stack web application designed to digitize and streamline the operations of a library. It provides a centralized platform for managing the library's catalog, user base, and borrowing activities.
+
+   Proposed Solution:
+   The application replaces traditional manual record-keeping with an automated system that handles:
+   - Book Inventory Management: Adding, updating, and tracking books and their physical copies.
+   - User Management: Registration, authentication, and role-based access control (Admin vs. Member).
+   - Loan Management: Tracking borrowed books, due dates, returns, and calculating penalties for late returns.
+   - Digital Access: Providing access to digital versions (PDFs) of books where available.
+
+   Target Audience:
+   - Administrators (Librarians): Responsible for managing the system, approving users, managing the book catalog, and overseeing loans.
+   - Members (Users): Individuals who can browse the catalog, borrow books, view their loan history, and access digital content.
+
+2. Application Specifications
+
+   2.1 Architecture Overview
+   The application follows a Three-Tier Architecture, implemented as a Full Stack Web Application. It separates the presentation layer, business logic layer, and data persistence layer to ensure scalability and maintainability.
+
+   Technologies Used:
+
+   Frontend (Client-Side):
+   - Framework: Next.js 16 (React 19) - Provides the UI structure, routing, and server-side rendering capabilities.
+   - Language: TypeScript - Ensures type safety and code quality.
+   - Styling: Tailwind CSS - Utility-first CSS framework for responsive design.
+   - UI Components: Shadcn UI (built on Radix UI) - Accessible and customizable component library.
+   - State Management: Zustand - Lightweight state management for authentication and global state.
+   - Data Fetching: TanStack Query (React Query) - Efficient server state management and caching.
+   - HTTP Client: Axios - Handles API requests to the backend.
+   - Icons: Lucide React.
+   - Form Handling: React Hook Form with Zod validation.
+
+   Backend (Server-Side):
+   - Framework: Spring Boot 3.2.0 - Provides the core application framework, dependency injection, and web server (Tomcat).
+   - Language: Java 17.
+   - Database Access: Spring Data JPA (Hibernate) - ORM for database interactions.
+   - Security: Spring Security with JWT (JSON Web Tokens) - Handles authentication and authorization.
+   - Build Tool: Maven - Dependency management and build automation.
+   - Utilities: Java Mail Sender (for email notifications).
+
+   Database:
+   - MySQL: Relational database management system for storing structured data (Users, Books, Loans, etc.).
+
+   Communication:
+   - The Frontend and Backend communicate via a RESTful API over HTTP/HTTPS.
+   - Data is exchanged in JSON format.
+   - Authentication is maintained using stateless JWT tokens passed in HTTP headers.
+
+   2.2 UML Component Diagram
+   The following Mermaid UML code describes the system's components and their interactions. You can visualize this using a Mermaid live editor or a compatible viewer.
+
+   ```mermaid
+   componentDiagram
+       package "Client Layer (Frontend)" {
+           component [Web Browser] as Browser
+           component [Next.js App] as NextApp
+           component [Auth Store (Zustand)] as AuthStore
+           component [API Client (Axios)] as ApiClient
+           
+           Browser --> NextApp : User Interaction
+           NextApp --> AuthStore : Manage Session
+           NextApp --> ApiClient : Make Requests
+       }
+
+       package "Server Layer (Backend - Spring Boot)" {
+           component [API Gateway / Controllers] as Controllers
+           component [Security Filter Chain (JWT)] as Security
+           component [Service Layer] as Services
+           component [Data Access Layer (Repositories)] as Repositories
+           
+           port "REST API" as APIPort
+           
+           Controllers -- APIPort
+           Security ..> Controllers : Intercepts
+           Controllers --> Services : Delegates Logic
+           Services --> Repositories : CRUD Operations
+       }
+
+       package "Data Layer" {
+           database "MySQL Database" as DB
+           folder "File System (Uploads)" as FS
+       }
+
+       package "External Services" {
+           component [SMTP Server] as SMTP
+       }
+
+       ApiClient --> APIPort : JSON / HTTP
+       Repositories --> DB : JDBC / SQL
+       Services --> FS : Store/Retrieve PDFs
+       Services --> SMTP : Send Emails
+
+       note right of Controllers
+           - AuthController
+           - BookController
+           - UserController
+           - LoanController
+       end note
+
+       note right of Services
+           - AuthService
+           - BookService
+           - LoanService
+           - UserService
+           - EmailService
+       end note
+   ```
+
+   Explanation of the Component Diagram:
+   The Component Diagram visualizes the high-level structural organization of the system and the dependencies between its parts:
+
+   - **Client Layer (Frontend):**
+     - **Next.js App**: The main entry point for the user interface, running in the browser.
+     - **Auth Store**: Manages the user's session state (logged in/out) using Zustand.
+     - **API Client**: Handles all HTTP communication with the backend using Axios.
+
+   - **Server Layer (Backend):**
+     - **Controllers**: The REST API endpoints that receive requests from the frontend.
+     - **Security**: Intercepts requests to validate JWT tokens before they reach the controllers.
+     - **Services**: Contains the business logic (e.g., calculating penalties, processing loans).
+     - **Repositories**: The data access layer that talks directly to the database.
+
+   - **Data Layer:**
+     - **MySQL Database**: Stores persistent data like users, books, and loans.
+     - **File System**: Stores uploaded files, specifically PDF versions of books.
+
+   - **External Services:**
+     - **SMTP Server**: Used by the EmailService to send notifications to users.
+
+   2.3 UML Class Diagram
+   The following PlantUML code describes the application model, identifying classes and their relationships.
+
+   ```plantuml
+   @startuml
+
+   class Book {
+       + Long id
+       + String title
+       + String author
+       + String publisher
+       + String collection
+       + String edition
+       + String isbn
+       + String translator
+       + Integer pageCount
+       + String format
+       + String coverType
+       + LocalDate publicationDate
+       + String pdfPath
+   }
+
+   class Category {
+       + Long id
+       + String name
+       + String description
+   }
+
+   class PhysicalCopy {
+       + Long id
+       + String copyNumber
+       + CopyStatus status
+   }
+
+   class User {
+       + Long id
+       + String username
+       + String passwordHash
+       + String email
+       + String phone
+       + String idDocumentPath
+       + Boolean isActive
+       + Role role
+       + LocalDateTime createdAt
+   }
+
+   class Loan {
+       + Long id
+       + LocalDate borrowDate
+       + LocalDate dueDate
+       + LocalDate returnDate
+       + LoanStatus status
+       + BigDecimal penaltyAmount
+   }
+
+   class Notification {
+       + Long id
+       + String message
+       + Boolean isRead
+       + LocalDateTime createdAt
+   }
+
+   enum CopyStatus {
+       AVAILABLE
+       BORROWED
+   }
+
+   enum Role {
+       USER
+       ADMIN
+   }
+
+   enum LoanStatus {
+       ACTIVE
+       RETURNED
+       OVERDUE
+   }
+
+   Book "0..*" -- "0..*" Category : has >
+   Book "1" -- "0..*" PhysicalCopy : has >
+   User "1" -- "0..*" Loan : makes >
+   PhysicalCopy "1" -- "0..*" Loan : is borrowed in >
+   User "1" -- "0..*" Notification : receives >
+   Loan "0..1" -- "0..*" Notification : triggers >
+
+   PhysicalCopy ..> CopyStatus
+   User ..> Role
+   Loan ..> LoanStatus
+
+   @enduml
+   ```
+
+   Explanation of the Class Diagram:
+   The Class Diagram illustrates the data model of the Library Management System, defining the entities and their relationships:
+
+   - **Entities:**
+     - **Book**: Represents the catalog entry for a book title. It stores metadata such as title, author, publisher, ISBN, and a link to the digital PDF version.
+     - **Category**: Represents genres or classifications (e.g., Fiction, Science). A book can belong to multiple categories (Many-to-Many relationship).
+     - **PhysicalCopy**: Represents a tangible instance of a `Book`. A single book title can have multiple physical copies on the shelf (One-to-Many relationship). Each copy tracks its own status (Available/Borrowed).
+     - **User**: Represents a system user. Users have roles (Admin or User) which determine their permissions.
+     - **Loan**: Represents the borrowing transaction. It links a `User` to a specific `PhysicalCopy` and tracks the borrow date, due date, return date, and any applicable penalties.
+     - **Notification**: Represents messages sent to users, often triggered by loan events (e.g., overdue warnings).
+
+   - **Relationships:**
+     - A **User** can make multiple **Loans**.
+     - A **PhysicalCopy** is associated with multiple **Loans** over time (loan history).
+     - A **Loan** can trigger multiple **Notifications** for the user.
+     - **Enums** (`Role`, `CopyStatus`, `LoanStatus`) are used to define fixed states for users, book copies, and loans respectively.
+
+3. Database Design
+
+   3.1 Overview
+   The application uses MySQL, a robust relational database management system (RDBMS), to store and manage all persistent data. The database schema is normalized to ensure data integrity and minimize redundancy. Interaction with the database is handled via Spring Data JPA (Hibernate), which maps Java objects (Entities) to database tables.
+
+   3.2 Database Schema Diagram (ERD)
+   The following PlantUML code describes the relational database model (Entity Relationship Diagram).
+
+   ```plantuml
+   @startuml
+   !theme plain
+   hide circle
+   skinparam linetype ortho
+
+   entity "users" as users {
+     *id : BIGINT <<PK>>
+     --
+     *username : VARCHAR(255) <<U>>
+     *password_hash : VARCHAR(255)
+     *email : VARCHAR(255) <<U>>
+     *phone : VARCHAR(255)
+     id_document_path : VARCHAR(255)
+     *is_active : BIT
+     *role : ENUM('USER', 'ADMIN')
+     created_at : DATETIME
+   }
+
+   entity "books" as books {
+     *id : BIGINT <<PK>>
+     --
+     *title : VARCHAR(255)
+     *author : VARCHAR(255)
+     publisher : VARCHAR(255)
+     isbn : VARCHAR(255)
+     publication_date : DATE
+     pdf_path : VARCHAR(255)
+     page_count : INT
+     collection : VARCHAR(255)
+     edition : VARCHAR(255)
+     translator : VARCHAR(255)
+     format : VARCHAR(255)
+     cover_type : VARCHAR(255)
+   }
+
+   entity "categories" as categories {
+     *id : BIGINT <<PK>>
+     --
+     *name : VARCHAR(255) <<U>>
+     description : VARCHAR(255)
+   }
+
+   entity "book_categories" as book_categories {
+     *book_id : BIGINT <<FK>>
+     *category_id : BIGINT <<FK>>
+   }
+
+   entity "physical_copies" as physical_copies {
+     *id : BIGINT <<PK>>
+     --
+     *book_id : BIGINT <<FK>>
+     *copy_number : VARCHAR(255)
+     *status : ENUM('AVAILABLE', 'BORROWED')
+   }
+
+   entity "loans" as loans {
+     *id : BIGINT <<PK>>
+     --
+     *user_id : BIGINT <<FK>>
+     *copy_id : BIGINT <<FK>>
+     *borrow_date : DATE
+     *due_date : DATE
+     return_date : DATE
+     *status : ENUM('ACTIVE', 'RETURNED', 'OVERDUE')
+   }
+
+   entity "notifications" as notifications {
+     *id : BIGINT <<PK>>
+     --
+     *user_id : BIGINT <<FK>>
+     loan_id : BIGINT <<FK>>
+     *message : VARCHAR(255)
+     *is_read : BIT
+     created_at : DATETIME
+   }
+
+   users ||..o{ loans
+   books ||..o{ physical_copies
+   books ||..o{ book_categories
+   categories ||..o{ book_categories
+   physical_copies ||..o{ loans
+   users ||..o{ notifications
+   loans |o..o{ notifications
+   @enduml
+   ```
+
+   3.3 Table Descriptions
+
+   ### `users`
+   Stores information about registered users (both admins and members).
+   - **id** (BIGINT, PK): Unique identifier for the user.
+   - **username** (VARCHAR, Unique): User's login name.
+   - **password_hash** (VARCHAR): Encrypted password.
+   - **email** (VARCHAR, Unique): User's email address.
+   - **phone** (VARCHAR): Contact number.
+   - **id_document_path** (VARCHAR): Path to the uploaded ID document image.
+   - **is_active** (BOOLEAN): Account status (active/inactive).
+   - **role** (ENUM): User role ('USER', 'ADMIN').
+   - **created_at** (DATETIME): Timestamp of account creation.
+
+   ### `books`
+   Stores the catalog of book titles.
+   - **id** (BIGINT, PK): Unique identifier for the book.
+   - **title** (VARCHAR): Title of the book.
+   - **author** (VARCHAR): Author's name.
+   - **publisher** (VARCHAR): Publisher's name.
+   - **isbn** (VARCHAR): International Standard Book Number.
+   - **publication_date** (DATE): Date of publication.
+   - **pdf_path** (VARCHAR): Path to the digital PDF file (if available).
+   - **page_count** (INT): Number of pages.
+   - **collection**, **edition**, **translator**, **format**, **cover_type**: Additional metadata.
+
+   ### `categories`
+   Stores book genres and categories.
+   - **id** (BIGINT, PK): Unique identifier.
+   - **name** (VARCHAR, Unique): Name of the category (e.g., "Fiction").
+   - **description** (VARCHAR): Optional description.
+
+   ### `book_categories`
+   A junction table implementing the Many-to-Many relationship between Books and Categories.
+   - **book_id** (BIGINT, FK): Reference to `books.id`.
+   - **category_id** (BIGINT, FK): Reference to `categories.id`.
+
+   ### `physical_copies`
+   Represents specific physical instances of a book available in the library.
+   - **id** (BIGINT, PK): Unique identifier.
+   - **book_id** (BIGINT, FK): Reference to the parent `books` entry.
+   - **copy_number** (VARCHAR): Internal identifier for the copy (e.g., "COPY-001").
+   - **status** (ENUM): Current state ('AVAILABLE', 'BORROWED').
+
+   ### `loans`
+   Records borrowing transactions.
+   - **id** (BIGINT, PK): Unique identifier.
+   - **user_id** (BIGINT, FK): Reference to the `users` who borrowed the book.
+   - **copy_id** (BIGINT, FK): Reference to the `physical_copies` being borrowed.
+   - **borrow_date** (DATE): Date when the loan started.
+   - **due_date** (DATE): Date when the book must be returned.
+   - **return_date** (DATE): Actual return date (NULL if not returned).
+   - **status** (ENUM): Loan status ('ACTIVE', 'RETURNED', 'OVERDUE').
+
+   ### `notifications`
+   Stores system alerts for users.
+   - **id** (BIGINT, PK): Unique identifier.
+   - **user_id** (BIGINT, FK): Recipient of the notification.
+   - **loan_id** (BIGINT, FK): Optional reference to a related loan.
+   - **message** (VARCHAR): Content of the notification.
+   - **is_read** (BOOLEAN): Read status.
+   - **created_at** (DATETIME): Timestamp of creation.
+
+   3.4 Relationships
+   - **Users - Loans**: One-to-Many. A user can have multiple loan records.
+   - **Books - Physical Copies**: One-to-Many. A book title can have multiple physical copies.
+   - **Books - Categories**: Many-to-Many. A book can belong to multiple categories, and a category can contain multiple books.
+   - **Physical Copies - Loans**: One-to-Many. A physical copy can be associated with multiple historical loan records.
+   - **Users - Notifications**: One-to-Many.
+
+4. Usage Scenarios
+
+   The application is designed around two primary actors: the **Admin** and the **User** (Member). There is no "Visitor" role; access to the system requires registration and subsequent approval by an administrator.
+
+   4.1 Admin Scenario
+   **Story:**
+   The Admin has absolute control over the system. Their primary responsibility is to maintain the integrity of the library's catalog and user base.
+   1.  **System Initialization**: The Admin account is pre-seeded into the database upon system startup. Unlike regular members, the Admin does not need to register or upload ID documents.
+   2.  **User Management**:
+       - **Approval**: New user registrations are initially "inactive". The Admin reviews the list of pending users, downloads and checks their ID documents, and then activates their accounts.
+       - **Maintenance**: The Admin can view all users, deactivate accounts (e.g., for policy violations), or permanently delete them.
+   3.  **Catalog Management**:
+       - **Categories**: The Admin defines the structure of the library by creating, updating, and deleting book categories (genres).
+       - **Books**: The Admin manages the bibliographic data. They can add new titles, update metadata (author, publisher, etc.), and delete books.
+       - **Inventory**: Crucially, the Admin manages the physical inventory. They add specific "Physical Copies" to a book title (e.g., "Copy 1", "Copy 2") and track their status.
+   4.  **Loan Management**:
+       - **Checkout**: The Admin manually creates loans when a user comes to the desk, assigning a specific physical copy to a user and setting a due date.
+       - **Returns**: The Admin processes book returns.
+       - **Oversight**: The Admin has a global view of all active loans, loan history, and specifically tracks overdue loans to enforce penalties.
+
+   **UML Use Case Diagram (Admin):**
+   ```plantuml
+   @startuml
+   left to right direction
+   actor "Admin" as admin
+
+   package "Library System" {
+     usecase "Manage Users" as UC1
+     usecase "View Pending Users" as UC1_1
+     usecase "View All Users" as UC1_2
+     usecase "Approve/Activate User" as UC2
+     usecase "Deactivate/Delete User" as UC3
+     usecase "Check ID Document" as UC4
+     
+     usecase "Manage Catalog" as UC5
+     usecase "Manage Categories" as UC5_1
+     usecase "Add/Edit/Delete Book" as UC6
+     usecase "Manage Physical Copies" as UC7
+     
+     usecase "Manage Loans" as UC8
+     usecase "View All Active Loans" as UC8_1
+     usecase "View Loan History" as UC8_2
+     usecase "Create Loan (Checkout)" as UC9
+     usecase "Process Return" as UC10
+     usecase "View Overdue Loans" as UC11
+   }
+
+   admin --> UC1
+   UC1 ..> UC1_1 : include
+   UC1 ..> UC1_2 : include
+   UC1_1 ..> UC4 : include
+   UC1_1 ..> UC2 : include
+   UC1_2 ..> UC3 : include
+
+   admin --> UC5
+   UC5 ..> UC5_1 : include
+   UC5 ..> UC6 : include
+   UC5 ..> UC7 : include
+
+   admin --> UC8
+   UC8 ..> UC8_1 : include
+   UC8 ..> UC8_2 : include
+   UC8 ..> UC9 : include
+   UC8 ..> UC10 : include
+   UC8 ..> UC11 : include
+   @enduml
+   ```
+
+   4.2 User (Member) Scenario
+   **Story:**
+   The User is a library member who wants to access resources.
+   1.  **Registration**: A potential member signs up by providing their details (username, email, phone) and uploading a scanned ID document. The account remains in a "pending" state until approved by an Admin.
+   2.  **Authentication**: Once approved, the user logs in to access the secured features of the application.
+   3.  **Catalog Browsing**: The user can search for books by title, author, or category. They can view detailed information about each book.
+   4.  **Availability Check**: For physical books, the user can check the status of specific copies to see if they are "Available" or "Borrowed" before visiting the library.
+   5.  **Digital Access**: If a book has a digital version (PDF) available, the user can securely download it directly from the application.
+   6.  **Loan Management**: The user can view a dashboard of their **Active Loans** to track due dates and avoid penalties. They can also view their complete **Loan History**.
+   7.  **Notifications**: The user receives automated **Email Notifications** for upcoming due dates (e.g., 1 day before) to remind them to return books.
+
+   **UML Use Case Diagram (User):**
+   ```plantuml
+   @startuml
+   left to right direction
+   actor "User (Member)" as user
+   actor "System (Scheduler)" as system
+
+   package "Library System" {
+     usecase "Register (Upload ID)" as UC1
+     usecase "Login" as UC2
+     
+     usecase "Browse Catalog" as UC3
+     usecase "Search Books" as UC4
+     usecase "View Book Details" as UC5
+     usecase "Check Copy Availability" as UC6
+     usecase "Download PDF" as UC7
+     
+     usecase "View Dashboard" as UC8
+     usecase "View Active Loans" as UC9
+     usecase "View Loan History" as UC10
+     
+     usecase "Receive Email Reminder" as UC11
+   }
+
+   user --> UC1
+   user --> UC2
+   
+   user --> UC3
+   UC3 ..> UC4 : include
+   UC3 ..> UC5 : include
+   UC5 ..> UC6 : include
+   UC5 ..> UC7 : extends
+
+   user --> UC8
+   UC8 ..> UC9 : include
+   UC8 ..> UC10 : include
+   
+   system --> UC11
+   UC11 ..> user : notifies
+   @enduml
+   ```
+
+5. Deployment View
+
+   5.1 Overview
+   The Deployment Diagram illustrates the physical mapping of the software components onto hardware nodes. It highlights the execution environments for the frontend, backend, and database, as well as their communication protocols.
+
+   5.2 Deployment Specifications
+   - **Client Node**: Any device with a modern web browser (Chrome, Firefox, Edge) capable of rendering React applications.
+   - **Frontend Server**: A server running the **Node.js** runtime environment to host the Next.js application. It serves the UI and handles initial rendering (SSR).
+   - **Backend Server**: A server running the **Java Runtime Environment (JRE 17)**. It hosts the Spring Boot application, which runs inside an embedded **Apache Tomcat** web container.
+   - **Database Server**: A dedicated server running **MySQL Server (8.0+)**. It stores the relational data and is accessed only by the backend server.
+   - **External Services**: The system connects to an external SMTP server (e.g., Gmail SMTP) for sending emails.
+
+   5.3 UML Deployment Diagram
+   ```plantuml
+   @startuml
+   left to right direction
+
+   node "Client Workstation" <<Device>> {
+       component "Web Browser" as Browser
+   }
+
+   node "Frontend Server" <<Server>> {
+       component "Next.js Application" as NextApp <<Node.js>>
+   }
+
+   node "Backend Server" <<Server>> {
+       component "Spring Boot Application" as SpringApp <<Embedded Tomcat>>
+   }
+
+   node "Database Server" <<Server>> {
+       database "MySQL Database" as MySQL <<MySQL 8.0>>
+   }
+
+   cloud "External Services" {
+       component "SMTP Server" as SMTP <<Gmail>>
+   }
+
+   Browser -- NextApp : HTTPS / JSON
+   NextApp -- SpringApp : HTTPS / REST API
+   SpringApp -- MySQL : JDBC / TCP (Port 3306)
+   SpringApp ..> SMTP : SMTP / TCP (Port 587)
+
+   @enduml
+   ```
+
+
